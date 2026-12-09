@@ -71,6 +71,8 @@ function DonationModal({ onClose }: { onClose: () => void }) {
   const [receipt, setReceipt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
+  const [paystackAvailable, setPaystackAvailable] = useState(true);
+  const [paystackDisabled, setPaystackDisabled] = useState(false);
   const [mpesaAvailable, setMpesaAvailable] = useState(false);
 
   const finalAmount = custom ? parseInt(custom) || 0 : (amount ?? 0);
@@ -86,9 +88,13 @@ function DonationModal({ onClose }: { onClose: () => void }) {
         if (cancelled || !config) return;
         const paystack = config.providers?.find((provider) => provider.provider === "paystack");
         const courtney = config.providers?.find((provider) => provider.provider === "courtney");
+        const isPaystackEnabled = paystack?.enabled === true;
+        const isPaystackAvailable = isPaystackEnabled && paystack?.health !== "down";
         const fallbackAvailable = courtney?.enabled === true && (paystack?.enabled !== true || paystack.health === "down");
+        setPaystackAvailable(isPaystackAvailable);
+        setPaystackDisabled(!isPaystackEnabled);
         setMpesaAvailable(fallbackAvailable);
-        if (!fallbackAvailable) setMethod("paystack");
+        setMethod(fallbackAvailable && !isPaystackAvailable ? "mpesa" : "paystack");
       })
       .catch(() => { if (!cancelled) setMpesaAvailable(false); });
     return () => { cancelled = true; };
@@ -252,7 +258,8 @@ function DonationModal({ onClose }: { onClose: () => void }) {
                 <button
                   key={m.id} type="button"
                   onClick={() => setMethod(m.id)}
-                  className={`flex flex-col items-center gap-1.5 py-3.5 rounded-xl border-2 text-xs font-bold transition-all ${
+                  disabled={m.id === "paystack" && !paystackAvailable}
+                  className={`flex flex-col items-center gap-1.5 py-3.5 rounded-xl border-2 text-xs font-bold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                     method === m.id
                       ? "border-[#0e1f3d] bg-[#0e1f3d] text-white shadow-md"
                       : "border-gray-200 hover:border-[#0e1f3d] text-gray-600"
@@ -263,6 +270,11 @@ function DonationModal({ onClose }: { onClose: () => void }) {
                 </button>
               ))}
             </div>
+            {paystackDisabled && (
+              <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 text-xs text-amber-800 font-semibold">
+                Global payments will be available soon.
+              </div>
+            )}
             {method === "paystack" && (
               <div className="mt-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs text-blue-700 font-medium">
                 🌍 Secure Paystack checkout supports international cards and local payment channels.
@@ -292,7 +304,7 @@ function DonationModal({ onClose }: { onClose: () => void }) {
           {/* Submit */}
           <button
             type="submit"
-            disabled={loading || finalAmount <= 0}
+            disabled={loading || finalAmount <= 0 || (!paystackAvailable && !mpesaAvailable)}
             className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-[#0e1f3d] to-[#1a3a6e] hover:opacity-90 disabled:from-gray-300 disabled:to-gray-300 text-white font-bold py-4 rounded-xl text-base transition-all hover:scale-[1.02] shadow-lg"
           >
             {loading
