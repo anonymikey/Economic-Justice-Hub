@@ -10,6 +10,7 @@ const exploreLinks = [
   { label: "Insights", href: "/insights" },
   { label: "Events", href: "/events" },
   { label: "Contact", href: "/contact" },
+  { label: "What’s New in EJF", href: "/updates" },
   { label: "Donate", href: "/donate" },
 ];
 

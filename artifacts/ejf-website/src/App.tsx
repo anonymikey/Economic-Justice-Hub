@@ -26,6 +26,7 @@ import Philosophy from "@/pages/Philosophy";
 import Insights from "@/pages/Insights";
 import YouthStateSocialContract from "@/pages/YouthStateSocialContract";
 import Board from "@/pages/Board";
+import Updates from "@/pages/Updates";
 
 const queryClient = new QueryClient();
 
@@ -76,6 +77,7 @@ function Router() {
       <Route path="/board" component={Board} />
       <Route path="/events" component={Events} />
       <Route path="/contact" component={Contact} />
+      <Route path="/updates" component={Updates} />
       <Route path="/login" component={Login} />
       <Route path="/profile">
         {() => <ProtectedRoute><Profile /></ProtectedRoute>}
