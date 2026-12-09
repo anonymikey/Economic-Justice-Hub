@@ -1,3 +1,4 @@
+/// <reference path="../vercel-runtime.d.ts" />
 import { assertPaymentConfiguration, callbackBaseUrl, courtneyRequest, createDonation, jsonError, updateDonation } from "../_lib/donations";
 import { getPaymentRouting, paystackConfigured, paystackRequest, recordProviderHealth } from "../_lib/paystack";
 

@@ -1,3 +1,4 @@
+/// <reference path="../vercel-runtime.d.ts" />
 import crypto from "node:crypto";
 import { supabaseRequest } from "./donations";
 

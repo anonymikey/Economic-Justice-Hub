@@ -1,3 +1,4 @@
+/// <reference path="../vercel-runtime.d.ts" />
 import { supabaseRequest } from "./donations";
 
 const supabaseUrl = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL ?? "";

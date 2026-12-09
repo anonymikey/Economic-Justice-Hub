@@ -1,3 +1,4 @@
+/// <reference path="../vercel-runtime.d.ts" />
 type JsonRecord = Record<string, unknown>;
 
 type DonationStatus = "pending" | "completed" | "failed" | "cancelled";

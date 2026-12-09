@@ -1,3 +1,4 @@
+/// <reference path="../vercel-runtime.d.ts" />
 import { updateDonationFromProvider } from "../_lib/donations";
 import { verifyPaystackSignature } from "../_lib/paystack";
 
