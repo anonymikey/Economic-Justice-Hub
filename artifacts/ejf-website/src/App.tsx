@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/context/AuthContext";
@@ -10,6 +11,7 @@ import LatestUpdatePopup from "@/components/LatestUpdatePopup";
 import ScrollToTop from "@/components/ScrollToTop";
 import CookieBanner from "@/components/CookieBanner";
 import WelcomeAnimation from "@/components/WelcomeAnimation";
+import MaintenancePage from "@/components/MaintenancePage";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import CookiePolicy from "@/pages/CookiePolicy";
 import Home from "@/pages/Home";
@@ -96,8 +98,30 @@ function Router() {
 function AppShell() {
   const [location] = useLocation();
   const { user, loading } = useAuth();
+  const [maintenance, setMaintenance] = useState<{ enabled: boolean; message?: string; startsAt?: string | null; endsAt?: string | null }>({ enabled: false });
   const announcementUserId = loading ? null : user?.id ?? null;
   const isAdmin = location.startsWith("/admin");
+  const isMaintenanceException = isAdmin || location === "/login";
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadMaintenance = async () => {
+      try {
+        const response = await fetch("/api/maintenance/status", { cache: "no-store" });
+        if (!response.ok) throw new Error("Maintenance status unavailable");
+        const result = await response.json() as { enabled?: boolean; message?: string; startsAt?: string | null; endsAt?: string | null };
+        if (!cancelled) setMaintenance({ enabled: result.enabled === true, message: result.message, startsAt: result.startsAt, endsAt: result.endsAt });
+      } catch {
+        // Fail open if the optional maintenance migration has not been applied.
+        if (!cancelled) setMaintenance({ enabled: false });
+      }
+    };
+    void loadMaintenance();
+    const timer = window.setInterval(loadMaintenance, 30_000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, []);
+
+  if (maintenance.enabled && !isMaintenanceException) return <MaintenancePage message={maintenance.message} startsAt={maintenance.startsAt} endsAt={maintenance.endsAt} />;
 
   if (isAdmin) {
     return (
