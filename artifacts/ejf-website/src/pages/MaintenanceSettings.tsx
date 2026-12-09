@@ -60,9 +60,11 @@ export default function MaintenanceSettings() {
   if (loading) return <div className="rounded-2xl bg-white p-10 text-center text-sm text-gray-400">Loading maintenance controls…</div>;
 
   if (preview) return (
-    <div className="fixed inset-0 z-[200] overflow-y-auto bg-[#071326]">
-      <button type="button" onClick={() => setPreview(false)} className="fixed right-5 top-5 z-[210] rounded-full border border-white/20 bg-black/30 px-4 py-2 text-xs font-bold text-white backdrop-blur-md transition-colors hover:bg-white/15">Close preview</button>
-      <MaintenancePage message={form.message} startsAt={isoValue(form.startsAt)} endsAt={isoValue(form.endsAt)} />
+    <div className="fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto bg-[#071326]/75 p-5 backdrop-blur-sm">
+      <div className="relative w-full max-w-3xl">
+        <button type="button" onClick={() => setPreview(false)} className="absolute right-4 top-4 z-[210] rounded-full border border-white/20 bg-black/30 px-4 py-2 text-xs font-bold text-white backdrop-blur-md transition-colors hover:bg-white/15">Close preview</button>
+        <MaintenancePage preview message={form.message} startsAt={isoValue(form.startsAt)} endsAt={isoValue(form.endsAt)} />
+      </div>
     </div>
   );
 
@@ -103,7 +105,7 @@ export default function MaintenanceSettings() {
           <button type="button" disabled={saving} onClick={() => setPreview(true)} className="border border-[#0e1f3d]/20 bg-white hover:bg-gray-50 disabled:opacity-50 text-[#0e1f3d] font-bold text-sm px-5 py-3 rounded-xl transition-colors">Preview maintenance page</button>
           <button type="button" disabled={saving} onClick={() => void save()} className="bg-[#0e1f3d] hover:bg-[#1a3a6e] disabled:opacity-50 text-white font-bold text-sm px-5 py-3 rounded-xl transition-colors">{saving ? "Saving…" : "Save maintenance settings"}</button>
           <button type="button" disabled={saving} onClick={() => { setForm((current) => ({ ...current, enabled: true, startsAt: "" })); void save({ enabled: true, startsAt: "" }); }} className="border border-amber-200 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 font-bold text-sm px-5 py-3 rounded-xl transition-colors">Activate now</button>
-          {form.enabled && <button type="button" disabled={saving} onClick={() => void save({ enabled: false })} className="border border-gray-200 hover:bg-gray-50 disabled:opacity-50 text-gray-700 font-bold text-sm px-5 py-3 rounded-xl transition-colors">End maintenance</button>}
+          {form.enabled && <button type="button" disabled={saving} onClick={() => void save({ enabled: false })} className="border border-red-200 bg-red-50 hover:bg-red-100 disabled:opacity-50 text-red-700 font-bold text-sm px-5 py-3 rounded-xl transition-colors">End maintenance now</button>}
         </div>
       </div>
 

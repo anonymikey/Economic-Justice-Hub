@@ -17,7 +17,7 @@ function countdown(target: string | null | undefined) {
   return { days, hours, minutes };
 }
 
-export default function MaintenancePage({ message, startsAt, endsAt }: { message?: string; startsAt?: string | null; endsAt?: string | null }) {
+export default function MaintenancePage({ message, startsAt, endsAt, preview = false }: { message?: string; startsAt?: string | null; endsAt?: string | null; preview?: boolean }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -30,7 +30,7 @@ export default function MaintenancePage({ message, startsAt, endsAt }: { message
   }, [endsAt, now]);
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#071326] text-white relative flex items-center justify-center px-5 py-12">
+    <main className={`${preview ? "min-h-[560px] max-h-[78vh] rounded-[2rem]" : "min-h-screen"} overflow-y-auto overflow-x-hidden bg-[#071326] text-white relative flex items-center justify-center px-5 py-12`}>
       <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
         <div className="absolute -top-40 -left-32 w-[34rem] h-[34rem] rounded-full bg-[#d4a017]/10 blur-3xl animate-pulse" />
         <div className="absolute -bottom-48 -right-24 w-[38rem] h-[38rem] rounded-full bg-[#2a78b8]/15 blur-3xl animate-pulse [animation-delay:1.5s]" />
@@ -71,7 +71,6 @@ export default function MaintenancePage({ message, startsAt, endsAt }: { message
         <div className="mt-9 flex flex-wrap items-center justify-center gap-3 text-xs text-white/35">
           <span>Improving access</span><span className="text-[#d4a017]">•</span><span>Strengthening impact</span><span className="text-[#d4a017]">•</span><span>Building economic justice</span>
         </div>
-        <a href="/admin" className="inline-block mt-10 text-[11px] text-white/20 hover:text-white/60 transition-colors">Administrator access</a>
       </div>
       <style>{`@keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }`}</style>
     </main>
