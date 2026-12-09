@@ -97,7 +97,7 @@ export default function MaintenanceSettings() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-blue-100 bg-blue-50 p-5 text-sm text-blue-900"><p className="font-bold mb-1">How it works</p><p className="leading-relaxed text-blue-800/80">The maintenance schedule uses East Africa time in this admin form and is stored as UTC. The public page checks the schedule automatically every 30 seconds. Administrators can always use the admin console to end maintenance.</p></div>
+      <div className="rounded-2xl border border-blue-100 bg-blue-50 p-5 text-sm text-blue-900"><p className="font-bold mb-1">How it works</p><p className="leading-relaxed text-blue-800/80">The schedule uses your browser’s local timezone and is stored as UTC. For Kenya scheduling, set the admin device timezone to East Africa Time (UTC+3). The public page checks the schedule automatically every 30 seconds. Administrators can always use the admin console to end maintenance.</p></div>
     </div>
   );
 }
