@@ -42,8 +42,8 @@ export default function LatestUpdatePopup({ userId }: { userId: string | null })
     >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[10000] bg-[#061128]/75 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-[10001] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[28px] border border-white/60 bg-white shadow-2xl focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95">
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#0e1f3d] via-[#173664] to-[#0a1628] px-6 py-10 sm:px-10 sm:py-12">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-[10001] max-h-[min(84vh,620px)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[24px] border border-white/60 bg-white shadow-2xl focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:max-w-lg">
+          <div className="relative overflow-hidden bg-gradient-to-br from-[#0e1f3d] via-[#173664] to-[#0a1628] px-5 py-7 sm:px-8 sm:py-9">
             <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full border border-[#d4a017]/20" />
             <div className="absolute -bottom-36 -left-24 h-80 w-80 rounded-full border border-white/10" />
             <Dialog.Close asChild>
@@ -56,16 +56,16 @@ export default function LatestUpdatePopup({ userId }: { userId: string | null })
               </button>
             </Dialog.Close>
             <div className="relative flex flex-col items-center text-center">
-              <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-[#d4a017] text-[#0e1f3d] shadow-xl shadow-black/20">
-                <ShieldCheck className="h-11 w-11" strokeWidth={1.7} aria-hidden="true" />
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#d4a017] text-[#0e1f3d] shadow-xl shadow-black/20 sm:h-20 sm:w-20 sm:rounded-3xl">
+                <ShieldCheck className="h-9 w-9 sm:h-11 sm:w-11" strokeWidth={1.7} aria-hidden="true" />
               </div>
-              <p className="mt-6 text-xs font-bold uppercase tracking-[0.28em] text-[#f0c84b]">Latest EJF update</p>
-              <h2 className="mt-3 max-w-lg text-3xl font-black leading-tight text-white sm:text-4xl">Safer, simpler giving is here.</h2>
-              <p className="mt-4 max-w-xl text-sm leading-7 text-white/70 sm:text-base">We have improved the donation experience so you can support economic justice with clearer choices and a smoother payment journey.</p>
+              <p className="mt-4 text-xs font-bold uppercase tracking-[0.22em] text-[#f0c84b] sm:mt-6 sm:tracking-[0.28em]">Latest EJF update</p>
+              <h2 className="mt-2 max-w-lg text-2xl font-black leading-tight text-white sm:mt-3 sm:text-3xl">Safer, simpler giving is here.</h2>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-white/70 sm:mt-4 sm:leading-7 sm:text-base">We have improved the donation experience so you can support economic justice with clearer choices and a smoother payment journey.</p>
             </div>
           </div>
 
-          <div className="px-6 py-7 sm:px-10 sm:py-8">
+          <div className="px-5 py-5 sm:px-8 sm:py-7">
             <Dialog.Title className="sr-only">New secure payment implementation</Dialog.Title>
             <Dialog.Description className="sr-only">Learn about EJF’s latest payment and donation improvements.</Dialog.Description>
             <div className="grid gap-3 sm:grid-cols-3">
