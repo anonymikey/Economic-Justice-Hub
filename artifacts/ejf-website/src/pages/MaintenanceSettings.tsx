@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import MaintenancePage from "@/components/MaintenancePage";
 
 type MaintenanceForm = { enabled: boolean; message: string; startsAt: string; endsAt: string };
 type SettingsResponse = { setting?: { enabled?: boolean; message?: string; starts_at?: string | null; ends_at?: string | null }; effective?: { enabled?: boolean; startsAt?: string | null; endsAt?: string | null }; error?: string };
@@ -26,6 +27,7 @@ export default function MaintenanceSettings() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [preview, setPreview] = useState(false);
 
   const headers = useCallback(() => ({ Authorization: `Bearer ${session?.access_token ?? ""}`, "Content-Type": "application/json" }), [session?.access_token]);
   const load = useCallback(async () => {
@@ -56,6 +58,13 @@ export default function MaintenanceSettings() {
   };
 
   if (loading) return <div className="rounded-2xl bg-white p-10 text-center text-sm text-gray-400">Loading maintenance controls…</div>;
+
+  if (preview) return (
+    <div className="fixed inset-0 z-[200] overflow-y-auto bg-[#071326]">
+      <button type="button" onClick={() => setPreview(false)} className="fixed right-5 top-5 z-[210] rounded-full border border-white/20 bg-black/30 px-4 py-2 text-xs font-bold text-white backdrop-blur-md transition-colors hover:bg-white/15">Close preview</button>
+      <MaintenancePage message={form.message} startsAt={isoValue(form.startsAt)} endsAt={isoValue(form.endsAt)} />
+    </div>
+  );
 
   return (
     <div className="space-y-5">
@@ -91,6 +100,7 @@ export default function MaintenanceSettings() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
+          <button type="button" disabled={saving} onClick={() => setPreview(true)} className="border border-[#0e1f3d]/20 bg-white hover:bg-gray-50 disabled:opacity-50 text-[#0e1f3d] font-bold text-sm px-5 py-3 rounded-xl transition-colors">Preview maintenance page</button>
           <button type="button" disabled={saving} onClick={() => void save()} className="bg-[#0e1f3d] hover:bg-[#1a3a6e] disabled:opacity-50 text-white font-bold text-sm px-5 py-3 rounded-xl transition-colors">{saving ? "Saving…" : "Save maintenance settings"}</button>
           <button type="button" disabled={saving} onClick={() => { setForm((current) => ({ ...current, enabled: true, startsAt: "" })); void save({ enabled: true, startsAt: "" }); }} className="border border-amber-200 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 font-bold text-sm px-5 py-3 rounded-xl transition-colors">Activate now</button>
           {form.enabled && <button type="button" disabled={saving} onClick={() => void save({ enabled: false })} className="border border-gray-200 hover:bg-gray-50 disabled:opacity-50 text-gray-700 font-bold text-sm px-5 py-3 rounded-xl transition-colors">End maintenance</button>}
