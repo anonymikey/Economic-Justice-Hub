@@ -30,9 +30,9 @@ export default function ProtectedRoute({ children, redirectTo = "/login" }: Prot
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
           </div>
-          <h2 className="text-xl font-bold text-[#0e1f3d] mb-2">Members Only</h2>
+          <h2 className="text-xl font-bold text-[#0e1f3d] mb-2">Please sign in first</h2>
           <p className="text-gray-500 text-sm leading-relaxed mb-7">
-            You need to be signed in to access this page. Join EJF or sign in to continue.
+            You need to be signed in to access this page. Sign in to your EJF account or join the community to continue.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <button

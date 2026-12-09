@@ -83,7 +83,9 @@ function Router() {
         {() => <ProtectedRoute><Profile /></ProtectedRoute>}
       </Route>
       <Route path="/donate" component={Donate} />
-      <Route path="/admin" component={Admin} />
+      <Route path="/admin">
+        {() => <ProtectedRoute><Admin /></ProtectedRoute>}
+      </Route>
       <Route path="/cookies" component={CookiePolicy} />
       <Route path="/join">{() => <ComingSoon title="Join EJF" />}</Route>
 
