@@ -116,7 +116,7 @@ function ContactForm() {
     e.preventDefault();
     setLoading(true);
     try {
-      const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+      const apiBaseUrl = "";
       const response = await fetch(`${apiBaseUrl}/api/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

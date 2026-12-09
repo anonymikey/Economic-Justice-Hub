@@ -84,7 +84,7 @@ function DonationModal({ onClose }: { onClose: () => void }) {
     setError(null);
     setLoading(true);
     try {
-      const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+      const apiBaseUrl = "";
       const initiateResponse = await fetch(`${apiBaseUrl}/api/donations/initiate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -573,7 +573,7 @@ export default function Donate() {
     const reference = params.get("reference");
     if (!reference) return;
     setReturnStatus("We are confirming your Paystack payment…");
-    const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+    const apiBaseUrl = "";
     fetch(`${apiBaseUrl}/api/donations/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider: "paystack", reference }) })
       .then(async (response) => {
         const result = await response.json() as { status?: string; error?: string };

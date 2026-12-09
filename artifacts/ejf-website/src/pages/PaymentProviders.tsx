@@ -5,7 +5,7 @@ type ProviderRow = { provider: string; enabled: boolean; scope: string; last_hea
 
 type SettingsResponse = { providers?: ProviderRow[]; routing?: { auto_failover?: boolean } };
 
-const apiBase = () => (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+const apiBase = () => "";
 
 export default function PaymentProviders() {
   const { session } = useAuth();

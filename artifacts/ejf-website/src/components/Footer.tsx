@@ -38,7 +38,7 @@ export default function Footer() {
     setLoading(true);
     setSubError("");
     try {
-      const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+      const apiBaseUrl = "";
       const res = await fetch(`${apiBaseUrl}/api/newsletter`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
