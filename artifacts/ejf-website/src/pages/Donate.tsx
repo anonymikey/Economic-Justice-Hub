@@ -71,8 +71,28 @@ function DonationModal({ onClose }: { onClose: () => void }) {
   const [receipt, setReceipt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
+  const [mpesaAvailable, setMpesaAvailable] = useState(false);
 
   const finalAmount = custom ? parseInt(custom) || 0 : (amount ?? 0);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/donations/config")
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return await response.json() as { providers?: Array<{ provider?: string; enabled?: boolean; health?: string }> };
+      })
+      .then((config) => {
+        if (cancelled || !config) return;
+        const paystack = config.providers?.find((provider) => provider.provider === "paystack");
+        const courtney = config.providers?.find((provider) => provider.provider === "courtney");
+        const fallbackAvailable = courtney?.enabled === true && (paystack?.enabled !== true || paystack.health === "down");
+        setMpesaAvailable(fallbackAvailable);
+        if (!fallbackAvailable) setMethod("paystack");
+      })
+      .catch(() => { if (!cancelled) setMpesaAvailable(false); });
+    return () => { cancelled = true; };
+  }, []);
 
   const inputClass = (f: string) =>
     `w-full px-4 py-3 rounded-xl border text-sm text-gray-800 outline-none transition-all duration-200 ${
@@ -224,10 +244,10 @@ function DonationModal({ onClose }: { onClose: () => void }) {
           {/* Payment method */}
           <div>
             <label className="block text-sm font-bold text-[#0e1f3d] mb-3">Payment Method</label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className={`grid gap-3 ${mpesaAvailable ? "grid-cols-2" : "grid-cols-1"}`}>
               {([
                 { id: "paystack", icon: "🌍", label: "Paystack" },
-                { id: "mpesa", icon: "📱", label: "M-Pesa" },
+                ...(mpesaAvailable ? [{ id: "mpesa" as const, icon: "📱", label: "M-Pesa" }] : []),
               ] as const).map((m) => (
                 <button
                   key={m.id} type="button"
@@ -252,6 +272,9 @@ function DonationModal({ onClose }: { onClose: () => void }) {
               <div className="mt-3 bg-green-50 border border-green-200 rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs text-green-700 font-medium">
                 📱 Local fallback: you’ll receive an M-Pesa prompt on the Kenyan phone number above.
               </div>
+            )}
+            {mpesaAvailable && (
+              <p className="mt-2 text-xs text-amber-700">Paystack is currently unavailable. M-Pesa is available for Kenya-only donations.</p>
             )}
           </div>
 

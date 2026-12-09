@@ -17,6 +17,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (typeof body.provider === "string" && typeof body.enabled === "boolean") {
       const provider = body.provider === "courtney" ? "courtney" : body.provider === "paystack" ? "paystack" : "";
       if (!provider) return res.status(400).json({ error: "Unknown payment provider" });
+      const currentRouting = await getPaymentRouting();
+      const now = Date.now();
+      const providers = currentRouting.providers as Array<Record<string, unknown>>;
+      const bothProvidersTested = ["paystack", "courtney"].every((name) => {
+        const row = providers.find((item) => item.provider === name);
+        const checkedAt = Date.parse(String(row?.last_health_check_at ?? ""));
+        return Boolean(row && ["healthy", "degraded", "down"].includes(String(row.last_health_status)) && Number.isFinite(checkedAt) && now - checkedAt < 10 * 60 * 1000);
+      });
+      if (!bothProvidersTested) return res.status(409).json({ error: "Run a fresh health check for both providers before changing provider settings" });
+      if (body.enabled === true && providers.find((item) => item.provider === provider)?.last_health_status !== "healthy") return res.status(409).json({ error: `${provider === "courtney" ? "CourtneyTech" : "Paystack"} must pass its health check before it can be enabled` });
       await supabaseRequest("payment_provider_settings?on_conflict=provider", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ provider, enabled: body.enabled, scope: provider === "courtney" ? "kenya_stk" : "global", priority: provider === "courtney" ? 2 : 1, updated_at: new Date().toISOString() }) });
     }
     if (typeof body.autoFailover === "boolean") {
