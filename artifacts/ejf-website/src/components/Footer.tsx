@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { useState } from "react";
 import { socialLinks } from "@/data/socialLinks";
 import TurnstileWidget from "@/components/TurnstileWidget";
+import PaymentUpdateBadge from "@/components/PaymentUpdateBadge";
 
 const exploreLinks = [
   { label: "Home", href: "/" },
@@ -120,14 +121,15 @@ export default function Footer() {
             </h3>
             <ul className="space-y-2.5">
               {exploreLinks.map((item) => (
-                <li key={item.label}>
+                <li key={item.label} className="flex items-center gap-2">
                   <Link
                     href={item.href}
-                    className="text-white/60 hover:text-[#d4a017] text-sm transition-colors flex items-center gap-1.5 group"
+                    className="min-w-0 text-white/60 hover:text-[#d4a017] text-sm transition-colors flex items-center gap-1.5 group"
                   >
                     <span className="w-1 h-1 rounded-full bg-[#d4a017]/40 group-hover:bg-[#d4a017] transition-colors flex-shrink-0" />
                     {item.label}
                   </Link>
+                  {item.href === "/updates" && <PaymentUpdateBadge />}
                 </li>
               ))}
             </ul>

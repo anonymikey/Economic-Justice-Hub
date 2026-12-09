@@ -5,6 +5,7 @@ import { adminQueries, DBEvent, DBProgram, DBPublication, DBContact, DBDonation,
 import { uploadPublicationAsset } from "@/lib/storage";
 import PaymentProviders from "@/pages/PaymentProviders";
 import MaintenanceSettings from "@/pages/MaintenanceSettings";
+import PaymentUpdateBadge from "@/components/PaymentUpdateBadge";
 import "./admin.css";
 
 /* ─── helpers ─── */
@@ -1386,6 +1387,7 @@ export default function Admin() {
             >
               <span className="text-base w-5 text-center flex-shrink-0">{t.emoji}</span>
               <span>{t.label}</span>
+              {t.key === "payment-providers" && <PaymentUpdateBadge className="ml-auto" />}
               {tab === t.key && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-[#d4a017]" />}
             </button>
           ))}
