@@ -4,6 +4,10 @@ import { supabaseRequest } from "./donations";
 
 type JsonRecord = Record<string, unknown>;
 const paystackBaseUrl = (process.env.PAYSTACK_BASE_URL ?? "https://api.paystack.co").replace(/\/$/, "");
+const defaultPaymentProviders: JsonRecord[] = [
+  { provider: "paystack", enabled: true, scope: "global", priority: 1, last_health_status: "unknown", last_health_check_at: null, last_error: "" },
+  { provider: "courtney", enabled: true, scope: "kenya_stk", priority: 2, last_health_status: "unknown", last_health_check_at: null, last_error: "" },
+];
 
 export function paystackConfigured() {
   return Boolean(process.env.PAYSTACK_SECRET_KEY);
@@ -42,16 +46,30 @@ export async function getPaymentRouting() {
     supabaseRequest<JsonRecord[]>("payment_provider_settings?select=*&order=priority.asc"),
     supabaseRequest<JsonRecord[]>("payment_routing_settings?select=*&id=eq.true&limit=1"),
   ]);
+  const storedProviders = providers ?? [];
+  const mergedProviders = defaultPaymentProviders.map((fallback) => ({
+    ...fallback,
+    ...(storedProviders.find((row) => row.provider === fallback.provider) ?? {}),
+  }));
+  const additionalProviders = storedProviders.filter((row) => !defaultPaymentProviders.some((fallback) => fallback.provider === row.provider));
   return {
-    providers: providers ?? [],
+    providers: [...mergedProviders, ...additionalProviders].sort((a, b) => Number(a.priority ?? 999) - Number(b.priority ?? 999)),
     autoFailover: routing?.[0]?.auto_failover !== false,
   };
 }
 
 export async function recordProviderHealth(provider: string, status: "healthy" | "degraded" | "down", error = "") {
-  await supabaseRequest(`payment_provider_settings?provider=eq.${encodeURIComponent(provider)}`, {
-    method: "PATCH",
-    headers: { Prefer: "return=minimal" },
-    body: JSON.stringify({ last_health_status: status, last_health_check_at: new Date().toISOString(), last_error: error, updated_at: new Date().toISOString() }),
+  await supabaseRequest("payment_provider_settings?on_conflict=provider", {
+    method: "POST",
+    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({
+      provider,
+      scope: provider === "courtney" ? "kenya_stk" : "global",
+      priority: provider === "courtney" ? 2 : 1,
+      last_health_status: status,
+      last_health_check_at: new Date().toISOString(),
+      last_error: error,
+      updated_at: new Date().toISOString(),
+    }),
   });
 }

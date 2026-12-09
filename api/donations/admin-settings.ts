@@ -1,5 +1,6 @@
 import { requireAdmin } from "../_lib/admin";
 import { supabaseRequest } from "../_lib/donations";
+import { getPaymentRouting } from "../_lib/paystack";
 
 type VercelRequest = { method?: string; headers?: Record<string, string | string[] | undefined>; body?: Record<string, unknown> };
 type VercelResponse = { status: (code: number) => VercelResponse; json: (body: unknown) => void };
@@ -9,15 +10,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!(await requireAdmin(req))) return res.status(403).json({ error: "Admin access required" });
   try {
     if (req.method === "GET") {
-      const [providers, routing] = await Promise.all([supabaseRequest("payment_provider_settings?select=*&order=priority.asc"), supabaseRequest("payment_routing_settings?select=*&id=eq.true&limit=1")]);
-      return res.status(200).json({ providers, routing: routing[0] ?? { auto_failover: true } });
+      const routing = await getPaymentRouting();
+      return res.status(200).json({ providers: routing.providers, routing: { auto_failover: routing.autoFailover } });
     }
     const body = req.body ?? {};
     if (typeof body.provider === "string" && typeof body.enabled === "boolean") {
-      await supabaseRequest(`payment_provider_settings?provider=eq.${encodeURIComponent(body.provider)}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ enabled: body.enabled, updated_at: new Date().toISOString() }) });
+      const provider = body.provider === "courtney" ? "courtney" : body.provider === "paystack" ? "paystack" : "";
+      if (!provider) return res.status(400).json({ error: "Unknown payment provider" });
+      await supabaseRequest("payment_provider_settings?on_conflict=provider", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ provider, enabled: body.enabled, scope: provider === "courtney" ? "kenya_stk" : "global", priority: provider === "courtney" ? 2 : 1, updated_at: new Date().toISOString() }) });
     }
     if (typeof body.autoFailover === "boolean") {
-      await supabaseRequest("payment_routing_settings?id=eq.true", { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ auto_failover: body.autoFailover, updated_at: new Date().toISOString() }) });
+      await supabaseRequest("payment_routing_settings?on_conflict=id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ id: true, auto_failover: body.autoFailover, updated_at: new Date().toISOString() }) });
     }
     return res.status(200).json({ ok: true });
   } catch (error) {
