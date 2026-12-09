@@ -27,18 +27,32 @@ function supabaseHeaders(prefer?: string) {
 }
 
 export async function supabaseRequest<T = JsonRecord>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
-    ...init,
-    headers: { ...supabaseHeaders(), ...(init.headers ?? {}) },
-  });
-  const text = await response.text();
-  let body: unknown = null;
-  try { body = text ? JSON.parse(text) : null; } catch { body = text; }
-  if (!response.ok) {
+  let requestBody = init.body;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const response = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
+      ...init,
+      ...(requestBody !== undefined ? { body: requestBody } : {}),
+      headers: { ...supabaseHeaders(), ...(init.headers ?? {}) },
+    });
+    const text = await response.text();
+    let body: unknown = null;
+    try { body = text ? JSON.parse(text) : null; } catch { body = text; }
+    if (response.ok) return body as T;
     const message = typeof body === "object" && body && "message" in body ? String((body as JsonRecord).message) : `HTTP ${response.status}`;
+    const missingColumn = /Could not find the '([^']+)' column/.exec(message)?.[1];
+    if (missingColumn && typeof requestBody === "string") {
+      try {
+        const payload = JSON.parse(requestBody) as JsonRecord;
+        if (Object.prototype.hasOwnProperty.call(payload, missingColumn)) {
+          delete payload[missingColumn];
+          requestBody = JSON.stringify(payload);
+          continue;
+        }
+      } catch { /* Continue to the normal error below. */ }
+    }
     throw new Error(`Supabase request failed: ${message}`);
   }
-  return body as T;
+  throw new Error("Supabase request failed after schema compatibility retries");
 }
 
 export async function createDonation(input: {
@@ -50,7 +64,7 @@ export async function createDonation(input: {
   anonymous: boolean;
   provider: "paystack" | "courtney";
 }) {
-  const result = await fetch(`${supabaseUrl}/rest/v1/donations`, {
+  const rows = await supabaseRequest<JsonRecord[]>("donations", {
     method: "POST",
     headers: supabaseHeaders("return=representation"),
     body: JSON.stringify({
@@ -65,9 +79,6 @@ export async function createDonation(input: {
       anonymous: input.anonymous,
     }),
   });
-  const text = await result.text();
-  if (!result.ok) throw new Error(`Unable to save donation: ${text || `HTTP ${result.status}`}`);
-  const rows = text ? JSON.parse(text) as JsonRecord[] : [];
   return rows[0] ?? {};
 }
 
