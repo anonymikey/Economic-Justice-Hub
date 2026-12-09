@@ -54,10 +54,17 @@ export interface DBDonation {
   id: string;
   donor_name: string;
   donor_email: string;
+  donor_phone?: string;
   amount_kes: number;
   payment_method: string;
+  provider?: string;
   reference: string;
   message: string;
+  status?: string;
+  mpesa_receipt?: string | null;
+  checkout_request_id?: string | null;
+  paystack_reference?: string | null;
+  provider_transaction_id?: string | null;
   created_at: string;
 }
 

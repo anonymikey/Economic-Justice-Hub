@@ -3,6 +3,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLocation } from "wouter";
 import { adminQueries, DBEvent, DBProgram, DBPublication, DBContact, DBDonation, DBNewsletter, DBUser } from "@/lib/adminQueries";
 import { uploadPublicationAsset } from "@/lib/storage";
+import PaymentProviders from "@/pages/PaymentProviders";
 import "./admin.css";
 
 /* ─── helpers ─── */
@@ -1294,7 +1295,7 @@ function EmailTemplatesTab() {
 /* ═══════════════════════════════════════════
    MAIN ADMIN PAGE
 ══════════════════════════════════════════ */
-type Tab = "events" | "programs" | "publications" | "contacts" | "donations" | "newsletter" | "users" | "admin-access" | "email-templates";
+type Tab = "events" | "programs" | "publications" | "contacts" | "donations" | "payment-providers" | "newsletter" | "users" | "admin-access" | "email-templates";
 
 const TABS: { key: Tab; label: string; emoji: string }[] = [
   { key: "events", label: "Events", emoji: "📅" },
@@ -1302,6 +1303,7 @@ const TABS: { key: Tab; label: string; emoji: string }[] = [
   { key: "publications", label: "Publications", emoji: "📄" },
   { key: "contacts", label: "Contact Messages", emoji: "📬" },
   { key: "donations", label: "Donations", emoji: "💰" },
+  { key: "payment-providers", label: "Payment Providers", emoji: "💳" },
   { key: "newsletter", label: "Newsletter", emoji: "📧" },
   { key: "users", label: "Users", emoji: "👥" },
   { key: "email-templates", label: "Email Templates", emoji: "💌" },
@@ -1447,6 +1449,7 @@ export default function Admin() {
             {tab === "publications" && <PublicationsTab />}
             {tab === "contacts" && <ContactsTab />}
             {tab === "donations" && <DonationsTab />}
+            {tab === "payment-providers" && <PaymentProviders />}
             {tab === "newsletter" && <NewsletterTab />}
             {tab === "users" && <UsersTab />}
             {tab === "email-templates" && <EmailTemplatesTab />}

@@ -63,10 +63,13 @@ function DonationModal({ onClose }: { onClose: () => void }) {
   const [custom, setCustom] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [method, setMethod] = useState<"card" | "paypal" | "mpesa">("mpesa");
+  const [phone, setPhone] = useState("");
+  const [method, setMethod] = useState<"paystack" | "mpesa">("paystack");
   const [anon, setAnon] = useState(false);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  const [receipt, setReceipt] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
 
   const finalAmount = custom ? parseInt(custom) || 0 : (amount ?? 0);
@@ -78,10 +81,47 @@ function DonationModal({ onClose }: { onClose: () => void }) {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setError(null);
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 1400));
-    setLoading(false);
-    setDone(true);
+    try {
+      const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+      const initiateResponse = await fetch(`${apiBaseUrl}/api/donations/initiate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amountKes: finalAmount, donorName: name, donorEmail: email, donorPhone: phone, anonymous: anon, provider: method }),
+      });
+      const initiateData = await initiateResponse.json() as { provider?: string; checkoutRequestId?: string; authorizationUrl?: string; reference?: string; error?: string };
+      if (!initiateResponse.ok) throw new Error(initiateData.error ?? "We could not start the payment. Please try again.");
+      if (initiateData.authorizationUrl) {
+        window.location.assign(initiateData.authorizationUrl);
+        return;
+      }
+      if (!initiateData.checkoutRequestId) throw new Error("The payment provider did not return a checkout request.");
+
+      for (let attempt = 0; attempt < 24; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 1500 : 5000));
+        const statusResponse = await fetch(`${apiBaseUrl}/api/donations/status`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ provider: initiateData.provider, checkoutRequestId: initiateData.checkoutRequestId, reference: initiateData.reference }),
+        });
+        const statusData = await statusResponse.json() as { status?: string; receipt?: string | null; error?: string };
+        if (!statusResponse.ok) throw new Error(statusData.error ?? "We could not confirm the payment status.");
+        if (statusData.status === "completed") {
+          setReceipt(statusData.receipt ?? null);
+          setDone(true);
+          return;
+        }
+        if (statusData.status === "failed" || statusData.status === "cancelled") {
+          throw new Error(statusData.status === "cancelled" ? "The M-Pesa prompt was cancelled." : "The payment was not completed. Please try again.");
+        }
+      }
+      throw new Error("The M-Pesa prompt timed out. If you approved it, your donation will still be updated automatically.");
+    } catch (submissionError) {
+      setError(submissionError instanceof Error ? submissionError.message : "We could not complete the donation.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Close on backdrop click
@@ -96,7 +136,8 @@ function DonationModal({ onClose }: { onClose: () => void }) {
           <p className="text-gray-500 text-sm leading-relaxed mb-2">
             Your donation of <span className="font-bold text-[#d4a017]">KES {finalAmount.toLocaleString()}</span> has been received.
           </p>
-          <p className="text-gray-400 text-xs mb-6">Payment integration coming soon. Your intent has been recorded.</p>
+          <p className="text-gray-400 text-xs mb-6">Your payment has been confirmed and your support is now recorded.</p>
+          {receipt && <p className="text-gray-500 text-xs mb-6">Payment receipt: <span className="font-semibold text-[#0e1f3d]">{receipt}</span></p>}
           <button onClick={onClose} className="w-full bg-[#0e1f3d] hover:bg-[#1a3a6e] text-white font-bold py-3 rounded-xl transition-all">
             Close
           </button>
@@ -172,16 +213,20 @@ function DonationModal({ onClose }: { onClose: () => void }) {
                 onFocus={() => setFocused("email")} onBlur={() => setFocused(null)}
                 className={`${inputClass("email")} ${anon ? "bg-gray-50 text-gray-400" : ""}`}
               />
+              <input
+                type="tel" placeholder="M-Pesa Phone (only needed for local M-Pesa)" required={method === "mpesa"} value={phone} onChange={(e) => setPhone(e.target.value)}
+                onFocus={() => setFocused("phone")} onBlur={() => setFocused(null)}
+                className={`${inputClass("phone")} sm:col-span-2`}
+              />
             </div>
           </div>
 
           {/* Payment method */}
           <div>
             <label className="block text-sm font-bold text-[#0e1f3d] mb-3">Payment Method</label>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               {([
-                { id: "card", icon: "💳", label: "Credit Card" },
-                { id: "paypal", icon: "🅿️", label: "PayPal" },
+                { id: "paystack", icon: "🌍", label: "Paystack" },
                 { id: "mpesa", icon: "📱", label: "M-Pesa" },
               ] as const).map((m) => (
                 <button
@@ -198,19 +243,14 @@ function DonationModal({ onClose }: { onClose: () => void }) {
                 </button>
               ))}
             </div>
+            {method === "paystack" && (
+              <div className="mt-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs text-blue-700 font-medium">
+                🌍 Secure Paystack checkout supports international cards and local payment channels.
+              </div>
+            )}
             {method === "mpesa" && (
               <div className="mt-3 bg-green-50 border border-green-200 rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs text-green-700 font-medium">
-                📱 M-Pesa integration will be configured soon. Till/Paybill details coming.
-              </div>
-            )}
-            {method === "card" && (
-              <div className="mt-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs text-blue-700 font-medium">
-                💳 Stripe card payment integration coming soon.
-              </div>
-            )}
-            {method === "paypal" && (
-              <div className="mt-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs text-blue-700 font-medium">
-                🅿️ PayPal integration coming soon.
+                📱 Local fallback: you’ll receive an M-Pesa prompt on the Kenyan phone number above.
               </div>
             )}
           </div>
@@ -224,6 +264,8 @@ function DonationModal({ onClose }: { onClose: () => void }) {
             <span className="text-sm text-gray-600">Donate anonymously</span>
           </label>
 
+          {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+
           {/* Submit */}
           <button
             type="submit"
@@ -232,7 +274,7 @@ function DonationModal({ onClose }: { onClose: () => void }) {
           >
             {loading
               ? <><span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Processing…</>
-              : <>🔒 Complete Donation — KES {finalAmount > 0 ? finalAmount.toLocaleString() : "…"}</>
+              : <>🔒 Continue with {method === "paystack" ? "Paystack" : "M-Pesa"} — KES {finalAmount > 0 ? finalAmount.toLocaleString() : "…"}</>
             }
           </button>
           <p className="text-center text-xs text-gray-400">Your donation is secure and encrypted. EJF is a registered non-profit organization.</p>
@@ -518,6 +560,7 @@ function HowItWorks({ onDonate }: { onDonate: () => void }) {
 ───────────────────────────────────────────── */
 export default function Donate() {
   const [modalOpen, setModalOpen] = useState(false);
+  const [returnStatus, setReturnStatus] = useState<string | null>(null);
 
   // Prevent body scroll when modal open
   useEffect(() => {
@@ -525,8 +568,25 @@ export default function Donate() {
     return () => { document.body.style.overflow = ""; };
   }, [modalOpen]);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get("reference");
+    if (!reference) return;
+    setReturnStatus("We are confirming your Paystack payment…");
+    const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+    fetch(`${apiBaseUrl}/api/donations/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider: "paystack", reference }) })
+      .then(async (response) => {
+        const result = await response.json() as { status?: string; error?: string };
+        if (!response.ok) throw new Error(result.error ?? "Payment verification failed.");
+        setReturnStatus(result.status === "completed" ? "Thank you. Your Paystack donation has been confirmed." : "Your payment is still being confirmed. We will update the donation record automatically.");
+      })
+      .catch(() => setReturnStatus("We are still confirming your payment. Please keep your receipt or transaction reference."));
+    window.history.replaceState({}, "", "/donate");
+  }, []);
+
   return (
     <>
+      {returnStatus && <div role="status" className="bg-emerald-50 border-b border-emerald-100 text-emerald-800 text-center text-sm px-4 py-3">{returnStatus}</div>}
       <DonateHero onDonate={() => setModalOpen(true)} />
       <WhyItMatters />
       <FundraisingProgress />

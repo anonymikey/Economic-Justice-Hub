@@ -1,0 +1,70 @@
+import { assertPaymentConfiguration, callbackBaseUrl, courtneyRequest, createDonation, jsonError, updateDonation } from "../_lib/donations";
+import { getPaymentRouting, paystackConfigured, paystackRequest, recordProviderHealth } from "../_lib/paystack";
+
+type VercelRequest = { method?: string; body?: Record<string, unknown> };
+type VercelResponse = { status: (code: number) => VercelResponse; json: (body: unknown) => void };
+type StkResponse = { success?: boolean; message?: string; checkoutRequestId?: string; transactionId?: string };
+type PaystackResponse = { status?: boolean; message?: string; data?: { authorization_url?: string; reference?: string } };
+
+function makeReference(prefix: string) { return `${prefix}${Date.now().toString(36).toUpperCase().slice(-6)}${Math.random().toString(36).slice(2, 3).toUpperCase()}`.slice(0, 12); }
+function isKenyanPhone(phone: string) { return /^(?:\+?254|0)7\d{8}$/.test(phone.replace(/[\s-]/g, "")); }
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  try {
+    const body = req.body ?? {};
+    const amountKes = Number(body.amountKes);
+    const donorName = String(body.donorName ?? "").trim();
+    const donorEmail = String(body.donorEmail ?? "").trim().toLowerCase();
+    const donorPhone = String(body.donorPhone ?? "").trim();
+    const anonymous = body.anonymous === true;
+    const requestedProvider = body.provider === "courtney" ? "courtney" : "paystack";
+    if (!Number.isInteger(amountKes) || amountKes < 50) return res.status(400).json({ error: "Donation amount must be at least KES 50" });
+    if (!anonymous && (!donorName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donorEmail))) return res.status(400).json({ error: "Name and a valid email are required unless donating anonymously" });
+    if (requestedProvider === "courtney" && !isKenyanPhone(donorPhone)) return res.status(400).json({ error: "CourtneyTech M-Pesa is available only for Kenyan phone numbers" });
+
+    const routing = await getPaymentRouting();
+    const providers = routing.providers as Array<Record<string, unknown>>;
+    const enabled = (provider: string) => providers.find((row) => row.provider === provider)?.enabled === true;
+    const health = (provider: string) => String(providers.find((row) => row.provider === provider)?.last_health_status ?? "unknown");
+    const canPaystack = paystackConfigured() && enabled("paystack");
+    const canCourtney = enabled("courtney") && isKenyanPhone(donorPhone) && Boolean(process.env.COURTNEY_API_KEY && process.env.COURTNEY_API_SECRET && process.env.COURTNEY_ACCOUNT_ID);
+    let provider: "paystack" | "courtney" = requestedProvider;
+    if (provider === "paystack" && !canPaystack) {
+      if (routing.autoFailover && canCourtney) provider = "courtney";
+      else return res.status(503).json({ error: "Paystack is currently unavailable. Please try again later." });
+    }
+    if (provider === "paystack" && routing.autoFailover && health("paystack") === "down" && canCourtney) provider = "courtney";
+    if (provider === "courtney" && !canCourtney) return res.status(503).json({ error: "M-Pesa fallback is not currently available." });
+
+    const reference = makeReference(provider === "paystack" ? "EJFPS" : "EJFMP");
+    await createDonation({ donorName, donorEmail, donorPhone, amountKes, reference, anonymous, provider });
+    if (provider === "paystack") {
+      try {
+        const callbackUrl = `${callbackBaseUrl()}/donate?payment=paystack`;
+        const result = await paystackRequest<PaystackResponse>("/transaction/initialize", {
+          method: "POST",
+          body: JSON.stringify({ email: anonymous ? `anonymous+${reference}@economicjusticeforum.org` : donorEmail, amount: String(amountKes * 100), currency: "KES", reference, callback_url: callbackUrl, metadata: { donor_name: anonymous ? "Anonymous" : donorName, donation_reference: reference, provider: "paystack" } }),
+        });
+        if (!result.status || !result.data?.authorization_url || !result.data.reference) throw new Error(result.message ?? "Paystack could not start checkout");
+        await recordProviderHealth("paystack", "healthy");
+        await updateDonation(`reference=eq.${encodeURIComponent(reference)}`, { paystack_reference: result.data.reference, authorization_url: result.data.authorization_url });
+        return res.status(200).json({ ok: true, provider, reference: result.data.reference, authorizationUrl: result.data.authorization_url });
+      } catch (error) {
+        await recordProviderHealth("paystack", "down", error instanceof Error ? error.message : "Paystack initialization failed");
+        if (!routing.autoFailover || !canCourtney) throw error;
+        provider = "courtney";
+        await updateDonation(`reference=eq.${encodeURIComponent(reference)}`, { provider: "courtney", payment_method: "mpesa", provider_message: "Paystack unavailable; automatic fallback used" });
+      }
+    }
+
+    assertPaymentConfiguration();
+    const providerResult = await courtneyRequest<StkResponse>("/v2/stkpush", { method: "POST", body: JSON.stringify({ payment_account_id: Number(process.env.COURTNEY_ACCOUNT_ID), phone: donorPhone, amount: amountKes, reference: reference.slice(0, 12), description: "EJF donation", callback_url: `${callbackBaseUrl()}/api/donations/webhook`, success_callback_url: `${callbackBaseUrl()}/api/donations/webhook`, confirmation_url: `${callbackBaseUrl()}/api/donations/webhook` }) });
+    if (!providerResult.success || !providerResult.checkoutRequestId) throw new Error(providerResult.message ?? "The M-Pesa request could not be started");
+    await updateDonation(`reference=eq.${encodeURIComponent(reference)}`, { checkout_request_id: providerResult.checkoutRequestId, ...(providerResult.transactionId ? { provider_transaction_id: providerResult.transactionId } : {}) });
+    return res.status(200).json({ ok: true, provider, reference, checkoutRequestId: providerResult.checkoutRequestId });
+  } catch (error) {
+    console.error("[donations/initiate]", error);
+    return res.status(500).json({ error: jsonError(error) });
+  }
+}
