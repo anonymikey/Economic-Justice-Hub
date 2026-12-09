@@ -21,7 +21,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const anonymous = body.anonymous === true;
     const requestedProvider = body.provider === "courtney" ? "courtney" : "paystack";
     if (!Number.isInteger(amountKes) || amountKes < 50) return res.status(400).json({ error: "Donation amount must be at least KES 50" });
-    if (!anonymous && (!donorName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donorEmail))) return res.status(400).json({ error: "Name and a valid email are required unless donating anonymously" });
+    if (!anonymous && !donorName) return res.status(400).json({ error: "Name is required unless donating anonymously" });
+    if (donorEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donorEmail)) return res.status(400).json({ error: "Please enter a valid email address or leave it blank" });
     if (requestedProvider === "courtney" && !isKenyanPhone(donorPhone)) return res.status(400).json({ error: "CourtneyTech M-Pesa is available only for Kenyan phone numbers" });
 
     const routing = await getPaymentRouting();
@@ -45,7 +46,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const callbackUrl = `${callbackBaseUrl()}/donate?payment=paystack`;
         const result = await paystackRequest<PaystackResponse>("/transaction/initialize", {
           method: "POST",
-          body: JSON.stringify({ email: anonymous ? `anonymous+${reference}@economicjusticeforum.org` : donorEmail, amount: String(amountKes * 100), currency: "KES", reference, callback_url: callbackUrl, metadata: { donor_name: anonymous ? "Anonymous" : donorName, donation_reference: reference, provider: "paystack" } }),
+          body: JSON.stringify({ email: donorEmail || `donation+${reference}@economicjusticeforum.org`, amount: String(amountKes * 100), currency: "KES", reference, callback_url: callbackUrl, metadata: { donor_name: anonymous ? "Anonymous" : donorName, donation_reference: reference, provider: "paystack" } }),
         });
         if (!result.status || !result.data?.authorization_url || !result.data.reference) throw new Error(result.message ?? "Paystack could not start checkout");
         await recordProviderHealth("paystack", "healthy");

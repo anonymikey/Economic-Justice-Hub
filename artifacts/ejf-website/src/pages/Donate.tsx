@@ -208,7 +208,7 @@ function DonationModal({ onClose }: { onClose: () => void }) {
                 className={`${inputClass("name")} ${anon ? "bg-gray-50 text-gray-400" : ""}`}
               />
               <input
-                type="email" placeholder="Email Address" required={!anon}
+                type="email" placeholder="Email Address (optional)"
                 disabled={anon} value={email} onChange={(e) => setEmail(e.target.value)}
                 onFocus={() => setFocused("email")} onBlur={() => setFocused(null)}
                 className={`${inputClass("email")} ${anon ? "bg-gray-50 text-gray-400" : ""}`}
