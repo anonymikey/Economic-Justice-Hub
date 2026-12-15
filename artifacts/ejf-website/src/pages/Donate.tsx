@@ -252,7 +252,7 @@ function DonationModal({ onClose }: { onClose: () => void }) {
             <label className="block text-sm font-bold text-[#0e1f3d] mb-3">Payment Method</label>
             <div className={`grid gap-3 ${mpesaAvailable ? "grid-cols-2" : "grid-cols-1"}`}>
               {([
-                { id: "paystack", icon: "🌍", label: "Paystack" },
+                { id: "paystack", icon: "🌍", label: "Secure checkout" },
                 ...(mpesaAvailable ? [{ id: "mpesa" as const, icon: "📱", label: "M-Pesa" }] : []),
               ] as const).map((m) => (
                 <button
@@ -277,16 +277,16 @@ function DonationModal({ onClose }: { onClose: () => void }) {
             )}
             {method === "paystack" && (
               <div className="mt-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs text-blue-700 font-medium">
-                🌍 Secure Paystack checkout supports international cards and local payment channels.
+                🌍 Secure checkout supports international cards and available local payment channels.
               </div>
             )}
             {method === "mpesa" && (
               <div className="mt-3 bg-green-50 border border-green-200 rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs text-green-700 font-medium">
-                📱 CourtneyTech M-Pesa: you’ll receive a secure prompt on the Kenyan phone number above.
+                📱 Kenya M-Pesa: you’ll receive a secure prompt on the phone number above.
               </div>
             )}
             {mpesaAvailable && (
-              <p className="mt-2 text-xs text-amber-700">Paystack is currently unavailable. CourtneyTech M-Pesa is available for Kenya-only donations.</p>
+              <p className="mt-2 text-xs text-amber-700">Global checkout is currently unavailable. Kenya M-Pesa is available for local donations.</p>
             )}
           </div>
 
@@ -309,7 +309,7 @@ function DonationModal({ onClose }: { onClose: () => void }) {
           >
             {loading
               ? <><span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Processing…</>
-              : <>🔒 Continue with {method === "paystack" ? "Paystack" : "M-Pesa"} — KES {finalAmount > 0 ? finalAmount.toLocaleString() : "…"}</>
+              : <>🔒 Continue with {method === "paystack" ? "Secure checkout" : "M-Pesa"} — KES {finalAmount > 0 ? finalAmount.toLocaleString() : "…"}</>
             }
           </button>
           <p className="text-center text-xs text-gray-400">Your donation is secure and encrypted. EJF is a registered non-profit organization.</p>
@@ -607,13 +607,13 @@ export default function Donate() {
     const params = new URLSearchParams(window.location.search);
     const reference = params.get("reference");
     if (!reference) return;
-    setReturnStatus("We are confirming your Paystack payment…");
+    setReturnStatus("We are confirming your secure payment…");
     const apiBaseUrl = "";
     fetch(`${apiBaseUrl}/api/donations/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider: "paystack", reference }) })
       .then(async (response) => {
         const result = await response.json() as { status?: string; error?: string };
         if (!response.ok) throw new Error(result.error ?? "Payment verification failed.");
-        setReturnStatus(result.status === "completed" ? "Thank you. Your Paystack donation has been confirmed." : "Your payment is still being confirmed. We will update the donation record automatically.");
+        setReturnStatus(result.status === "completed" ? "Thank you. Your donation has been confirmed." : "Your payment is still being confirmed. We will update the donation record automatically.");
       })
       .catch(() => setReturnStatus("We are still confirming your payment. Please keep your receipt or transaction reference."));
     window.history.replaceState({}, "", "/donate");

@@ -69,9 +69,9 @@ export default function LatestUpdatePopup({ userId }: { userId: string | null })
             <Dialog.Title className="sr-only">New secure payment implementation</Dialog.Title>
             <Dialog.Description className="sr-only">Learn about EJF’s latest payment and donation improvements.</Dialog.Description>
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl border border-gray-100 bg-[#f7f8fb] p-4"><CreditCard className="h-5 w-5 text-[#2a78b8]" aria-hidden="true" /><p className="mt-3 text-sm font-bold text-[#0e1f3d]">Clearer checkout</p><p className="mt-1 text-xs leading-relaxed text-gray-500">Paystack is the normal global payment option.</p></div>
+              <div className="rounded-2xl border border-gray-100 bg-[#f7f8fb] p-4"><CreditCard className="h-5 w-5 text-[#2a78b8]" aria-hidden="true" /><p className="mt-3 text-sm font-bold text-[#0e1f3d]">Clearer checkout</p><p className="mt-1 text-xs leading-relaxed text-gray-500">Secure global checkout is the normal payment option.</p></div>
               <div className="rounded-2xl border border-gray-100 bg-[#f7f8fb] p-4"><span className="text-lg text-[#2e9b72]">✓</span><p className="mt-3 text-sm font-bold text-[#0e1f3d]">Less friction</p><p className="mt-1 text-xs leading-relaxed text-gray-500">Email is optional when you donate.</p></div>
-              <div className="rounded-2xl border border-gray-100 bg-[#f7f8fb] p-4"><ShieldCheck className="h-5 w-5 text-[#d4a017]" aria-hidden="true" /><p className="mt-3 text-sm font-bold text-[#0e1f3d]">Helpful fallback</p><p className="mt-1 text-xs leading-relaxed text-gray-500">Kenya-only M-Pesa appears when Paystack needs support.</p></div>
+              <div className="rounded-2xl border border-gray-100 bg-[#f7f8fb] p-4"><ShieldCheck className="h-5 w-5 text-[#d4a017]" aria-hidden="true" /><p className="mt-3 text-sm font-bold text-[#0e1f3d]">Helpful fallback</p><p className="mt-1 text-xs leading-relaxed text-gray-500">Kenya-only M-Pesa appears when global checkout needs support.</p></div>
             </div>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
