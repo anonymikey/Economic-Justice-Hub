@@ -1,5 +1,5 @@
 /// <reference path="../vercel-runtime.d.ts" />
-import { assertPaymentConfiguration, callbackBaseUrl, courtneyConfigured, courtneyRequest, createDonation, jsonError, updateDonation } from "../_lib/donations";
+import { assertPaymentConfiguration, callbackBaseUrl, courtneyConfigured, courtneyRequest, createDonation, jsonError, normalizeKenyanPhone, updateDonation } from "../_lib/donations";
 import { getPaymentRouting, paystackConfigured, paystackRequest, recordProviderHealth } from "../_lib/paystack";
 
 type VercelRequest = { method?: string; body?: Record<string, unknown> };
@@ -8,14 +8,6 @@ type StkResponse = { success?: boolean; message?: string; checkoutRequestId?: st
 type PaystackResponse = { status?: boolean; message?: string; data?: { authorization_url?: string; reference?: string } };
 
 function makeReference(prefix: string) { return `${prefix}${Date.now().toString(36).toUpperCase().slice(-6)}${Math.random().toString(36).slice(2, 3).toUpperCase()}`.slice(0, 12); }
-function normalizeKenyanPhone(phone: string) {
-  const compact = phone.trim().replace(/[\s().-]/g, "");
-  if (/^0[17]\d{8}$/.test(compact)) return `254${compact.slice(1)}`;
-  if (/^\+254[17]\d{8}$/.test(compact)) return compact.slice(1);
-  if (/^254[17]\d{8}$/.test(compact)) return compact;
-  return null;
-}
-
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   try {

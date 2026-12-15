@@ -11,6 +11,14 @@ export function courtneyConfigured() {
   return Boolean(process.env.COURTNEY_API_KEY && process.env.COURTNEY_API_SECRET && process.env.COURTNEY_ACCOUNT_ID);
 }
 
+export function normalizeKenyanPhone(phone: string) {
+  const compact = phone.trim().replace(/[\s().-]/g, "");
+  if (/^0[17]\d{8}$/.test(compact)) return `254${compact.slice(1)}`;
+  if(/^\+254[17]\d{8}$/.test(compact)) return compact.slice(1);
+  if (/^254[17]\d{8}$/.test(compact)) return compact;
+  return null;
+}
+
 export function assertPaymentConfiguration() {
   const missing: string[] = [];
   if (!process.env.COURTNEY_API_KEY) missing.push("COURTNEY_API_KEY");

@@ -1,6 +1,6 @@
 import { requireAdmin } from "../_lib/admin";
-import { supabaseRequest } from "../_lib/donations";
-import { getPaymentRouting } from "../_lib/paystack";
+import { courtneyConfigured, supabaseRequest } from "../_lib/donations";
+import { getPaymentRouting, paystackConfigured } from "../_lib/paystack";
 
 type VercelRequest = { method?: string; headers?: Record<string, string | string[] | undefined>; body?: Record<string, unknown> };
 type VercelResponse = { status: (code: number) => VercelResponse; json: (body: unknown) => void };
@@ -11,7 +11,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     if (req.method === "GET") {
       const routing = await getPaymentRouting();
-      return res.status(200).json({ providers: routing.providers, routing: { auto_failover: routing.autoFailover } });
+      return res.status(200).json({ providers: routing.providers, routing: { auto_failover: routing.autoFailover }, configuration: {
+        paystack: { configured: paystackConfigured(), requiredEnv: ["PAYSTACK_SECRET_KEY"] },
+        courtney: { configured: courtneyConfigured(), requiredEnv: ["COURTNEY_API_KEY", "COURTNEY_API_SECRET", "COURTNEY_ACCOUNT_ID"], optionalEnv: ["COURTNEY_BASE_URL", "COURTNEY_CALLBACK_BASE_URL", "PUBLIC_SITE_URL"] },
+      } });
     }
     const body = req.body ?? {};
     if (typeof body.provider === "string" && typeof body.enabled === "boolean") {
