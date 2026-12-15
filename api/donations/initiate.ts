@@ -8,7 +8,13 @@ type StkResponse = { success?: boolean; message?: string; checkoutRequestId?: st
 type PaystackResponse = { status?: boolean; message?: string; data?: { authorization_url?: string; reference?: string } };
 
 function makeReference(prefix: string) { return `${prefix}${Date.now().toString(36).toUpperCase().slice(-6)}${Math.random().toString(36).slice(2, 3).toUpperCase()}`.slice(0, 12); }
-function isKenyanPhone(phone: string) { return /^(?:\+?254|0)7\d{8}$/.test(phone.replace(/[\s-]/g, "")); }
+function normalizeKenyanPhone(phone: string) {
+  const compact = phone.trim().replace(/[\s().-]/g, "");
+  if (/^0[17]\d{8}$/.test(compact)) return `254${compact.slice(1)}`;
+  if (/^\+254[17]\d{8}$/.test(compact)) return compact.slice(1);
+  if (/^254[17]\d{8}$/.test(compact)) return compact;
+  return null;
+}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -17,20 +23,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const amountKes = Number(body.amountKes);
     const donorName = String(body.donorName ?? "").trim();
     const donorEmail = String(body.donorEmail ?? "").trim().toLowerCase();
-    const donorPhone = String(body.donorPhone ?? "").trim();
+    const donorPhoneInput = String(body.donorPhone ?? "").trim();
+    const normalizedKenyanPhone = normalizeKenyanPhone(donorPhoneInput);
+    const donorPhone = normalizedKenyanPhone ?? donorPhoneInput;
     const anonymous = body.anonymous === true;
     const requestedProvider = body.provider === "courtney" || body.provider === "mpesa" ? "courtney" : "paystack";
     if (!Number.isInteger(amountKes) || amountKes < 50) return res.status(400).json({ error: "Donation amount must be at least KES 50" });
     if (!anonymous && !donorName) return res.status(400).json({ error: "Name is required unless donating anonymously" });
     if (donorEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donorEmail)) return res.status(400).json({ error: "Please enter a valid email address or leave it blank" });
-    if (requestedProvider === "courtney" && !isKenyanPhone(donorPhone)) return res.status(400).json({ error: "CourtneyTech M-Pesa is available only for Kenyan phone numbers" });
+    if (requestedProvider === "courtney" && !normalizedKenyanPhone) return res.status(400).json({ error: "Enter a valid Kenyan mobile number: 07XXXXXXXX, 2547XXXXXXXX, or +2547XXXXXXXX" });
 
     const routing = await getPaymentRouting();
     const providers = routing.providers as Array<Record<string, unknown>>;
     const enabled = (provider: string) => providers.find((row) => row.provider === provider)?.enabled === true;
     const health = (provider: string) => String(providers.find((row) => row.provider === provider)?.last_health_status ?? "unknown");
     const canPaystack = paystackConfigured() && enabled("paystack");
-    const canCourtney = enabled("courtney") && isKenyanPhone(donorPhone) && courtneyConfigured();
+    const canCourtney = enabled("courtney") && Boolean(normalizedKenyanPhone) && courtneyConfigured();
     let provider: "paystack" | "courtney" = requestedProvider;
     if (provider === "paystack" && !canPaystack) {
       if (routing.autoFailover && canCourtney) provider = "courtney";

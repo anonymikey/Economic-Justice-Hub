@@ -240,7 +240,7 @@ function DonationModal({ onClose }: { onClose: () => void }) {
                 className={`${inputClass("email")} ${anon ? "bg-gray-50 text-gray-400" : ""}`}
               />
               <input
-                type="tel" placeholder="M-Pesa Phone (only needed for local M-Pesa)" required={method === "mpesa"} value={phone} onChange={(e) => setPhone(e.target.value)}
+                type="tel" inputMode="tel" placeholder="M-Pesa Phone (07…, 2547…, or +2547…)" required={method === "mpesa"} value={phone} onChange={(e) => setPhone(e.target.value)}
                 onFocus={() => setFocused("phone")} onBlur={() => setFocused(null)}
                 className={`${inputClass("phone")} sm:col-span-2`}
               />

@@ -90,7 +90,7 @@ test.describe("public navigation and donation access", () => {
     await expect(page.getByRole("button", { name: /Continue with M-Pesa/ })).toBeVisible();
     await expect(page.getByText("Paystack is currently unavailable")).toBeVisible();
     await page.getByPlaceholder("Full Name").fill("Fallback Donor");
-    await page.getByPlaceholder("M-Pesa Phone (only needed for local M-Pesa)").fill("0712345678");
+    await page.getByPlaceholder("M-Pesa Phone (07…, 2547…, or +2547…)").fill("0712345678");
     await page.getByRole("button", { name: /Continue with M-Pesa/ }).click();
 
     await expect.poll(() => initiatePayload?.provider).toBe("mpesa");
