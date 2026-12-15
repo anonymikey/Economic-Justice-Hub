@@ -593,15 +593,16 @@ function DonationsTab() {
         <div className="overflow-x-auto rounded-xl border border-gray-100">
           <table className="w-full text-sm">
             <thead className="bg-gray-50 text-[#0e1f3d] text-xs uppercase tracking-wide">
-              <tr><th className="text-left px-4 py-3">Donor</th><th className="text-left px-4 py-3">Amount (KES)</th><th className="text-left px-4 py-3">Method</th><th className="text-left px-4 py-3">Reference</th><th className="text-left px-4 py-3">Date</th></tr>
+              <tr><th className="text-left px-4 py-3">Donor</th><th className="text-left px-4 py-3">Phone</th><th className="text-left px-4 py-3">Amount (KES)</th><th className="text-left px-4 py-3">Method / status</th><th className="text-left px-4 py-3">Reference / reason</th><th className="text-left px-4 py-3">Date</th></tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
               {rows.map(r => (
                 <tr key={r.id} className="hover:bg-gray-50/50">
                   <td className="px-4 py-3"><p className="font-medium text-[#0e1f3d]">{r.donor_name}</p><p className="text-xs text-gray-400">{r.donor_email}</p></td>
+                  <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">{r.donor_phone || "—"}</td>
                   <td className="px-4 py-3 font-bold text-[#0e1f3d]">{Number(r.amount_kes).toLocaleString()}</td>
-                  <td className="px-4 py-3"><Badge label={r.payment_method || "—"} color="bg-blue-50 text-blue-700" /></td>
-                  <td className="px-4 py-3 text-gray-500 text-xs font-mono">{r.reference || "—"}</td>
+                  <td className="px-4 py-3"><Badge label={r.payment_method || "—"} color="bg-blue-50 text-blue-700" />{r.status && <div className="mt-1 text-xs text-gray-500">{r.status}</div>}</td>
+                  <td className="px-4 py-3 text-gray-500 text-xs font-mono"><div>{r.reference || "—"}</div>{r.provider_message && <div className="mt-1 max-w-[220px] whitespace-normal font-sans text-red-600">{r.provider_message}</div>}</td>
                   <td className="px-4 py-3 text-gray-400 text-xs">{fmt(r.created_at)}</td>
                 </tr>
               ))}

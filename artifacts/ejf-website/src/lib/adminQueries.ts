@@ -61,6 +61,8 @@ export interface DBDonation {
   reference: string;
   message: string;
   status?: string;
+  provider_message?: string | null;
+  updated_at?: string | null;
   mpesa_receipt?: string | null;
   checkout_request_id?: string | null;
   paystack_reference?: string | null;
