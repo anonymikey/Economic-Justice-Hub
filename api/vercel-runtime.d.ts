@@ -11,6 +11,7 @@ type RequestInit = {
 declare const console: {
   error(...args: unknown[]): void;
   log(...args: unknown[]): void;
+  warn(...args: unknown[]): void;
 };
 
 declare function fetch(

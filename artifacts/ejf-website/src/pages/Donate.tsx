@@ -282,11 +282,11 @@ function DonationModal({ onClose }: { onClose: () => void }) {
             )}
             {method === "mpesa" && (
               <div className="mt-3 bg-green-50 border border-green-200 rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs text-green-700 font-medium">
-                📱 Local fallback: you’ll receive an M-Pesa prompt on the Kenyan phone number above.
+                📱 CourtneyTech M-Pesa: you’ll receive a secure prompt on the Kenyan phone number above.
               </div>
             )}
             {mpesaAvailable && (
-              <p className="mt-2 text-xs text-amber-700">Paystack is currently unavailable. M-Pesa is available for Kenya-only donations.</p>
+              <p className="mt-2 text-xs text-amber-700">Paystack is currently unavailable. CourtneyTech M-Pesa is available for Kenya-only donations.</p>
             )}
           </div>
 
