@@ -257,7 +257,7 @@ function DonationModal({ onClose }: { onClose: () => void }) {
               ] as const).map((m) => (
                 <button
                   key={m.id} type="button"
-                  onClick={() => setMethod(m.id)}
+                  onClick={() => { setMethod(m.id); setError(null); }}
                   disabled={m.id === "paystack" && !paystackAvailable}
                   className={`flex flex-col items-center gap-1.5 py-3.5 rounded-xl border-2 text-xs font-bold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                     method === m.id

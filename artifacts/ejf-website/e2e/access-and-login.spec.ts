@@ -58,6 +58,45 @@ test.describe("public navigation and donation access", () => {
     await expect(page.getByRole("heading", { name: /Green Digital Justice Hub/ })).toBeVisible();
   });
 
+  test("Paystack outage submits the selected Kenya donation through Courtney M-Pesa", async ({ page }) => {
+    let initiatePayload: Record<string, unknown> | null = null;
+    await page.route("**/api/donations/config", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        autoFailover: true,
+        providers: [
+          { provider: "paystack", enabled: true, scope: "global", health: "down" },
+          { provider: "courtney", enabled: true, scope: "kenya_stk", health: "healthy" },
+        ],
+      }),
+    }));
+    await page.route("**/api/donations/initiate", async (route) => {
+      initiatePayload = route.request().postDataJSON() as Record<string, unknown>;
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, provider: "courtney", reference: "EJFMPTEST", checkoutRequestId: "checkout-test" }) });
+    });
+    await page.route("**/api/donations/status", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, status: "completed", receipt: "MPESA-TEST" }),
+    }));
+
+    await suppressWelcomeOverlay(page);
+    await page.goto("/donate");
+    const cookieConsent = page.getByRole("dialog", { name: "Cookie consent" });
+    if (await cookieConsent.isVisible()) await cookieConsent.getByRole("button", { name: /Accept All/ }).click();
+    await page.getByRole("button", { name: "KES 1,000" }).first().click();
+    await expect(page.getByRole("button", { name: /Continue with M-Pesa/ })).toBeVisible();
+    await expect(page.getByText("Paystack is currently unavailable")).toBeVisible();
+    await page.getByPlaceholder("Full Name").fill("Fallback Donor");
+    await page.getByPlaceholder("M-Pesa Phone (only needed for local M-Pesa)").fill("0712345678");
+    await page.getByRole("button", { name: /Continue with M-Pesa/ }).click();
+
+    await expect.poll(() => initiatePayload?.provider).toBe("mpesa");
+    await expect(page.getByRole("heading", { name: "Thank You!" })).toBeVisible();
+  });
+
   test("the footer What’s New link opens the public updates page", async ({ page }) => {
     await suppressWelcomeOverlay(page);
     await page.goto("/");

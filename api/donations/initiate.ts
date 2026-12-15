@@ -1,5 +1,5 @@
 /// <reference path="../vercel-runtime.d.ts" />
-import { assertPaymentConfiguration, callbackBaseUrl, courtneyRequest, createDonation, jsonError, updateDonation } from "../_lib/donations";
+import { assertPaymentConfiguration, callbackBaseUrl, courtneyConfigured, courtneyRequest, createDonation, jsonError, updateDonation } from "../_lib/donations";
 import { getPaymentRouting, paystackConfigured, paystackRequest, recordProviderHealth } from "../_lib/paystack";
 
 type VercelRequest = { method?: string; body?: Record<string, unknown> };
@@ -19,7 +19,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const donorEmail = String(body.donorEmail ?? "").trim().toLowerCase();
     const donorPhone = String(body.donorPhone ?? "").trim();
     const anonymous = body.anonymous === true;
-    const requestedProvider = body.provider === "courtney" ? "courtney" : "paystack";
+    const requestedProvider = body.provider === "courtney" || body.provider === "mpesa" ? "courtney" : "paystack";
     if (!Number.isInteger(amountKes) || amountKes < 50) return res.status(400).json({ error: "Donation amount must be at least KES 50" });
     if (!anonymous && !donorName) return res.status(400).json({ error: "Name is required unless donating anonymously" });
     if (donorEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donorEmail)) return res.status(400).json({ error: "Please enter a valid email address or leave it blank" });
@@ -30,7 +30,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const enabled = (provider: string) => providers.find((row) => row.provider === provider)?.enabled === true;
     const health = (provider: string) => String(providers.find((row) => row.provider === provider)?.last_health_status ?? "unknown");
     const canPaystack = paystackConfigured() && enabled("paystack");
-    const canCourtney = enabled("courtney") && isKenyanPhone(donorPhone) && Boolean(process.env.COURTNEY_API_KEY && process.env.COURTNEY_API_SECRET && process.env.COURTNEY_ACCOUNT_ID);
+    const canCourtney = enabled("courtney") && isKenyanPhone(donorPhone) && courtneyConfigured();
     let provider: "paystack" | "courtney" = requestedProvider;
     if (provider === "paystack" && !canPaystack) {
       if (routing.autoFailover && canCourtney) provider = "courtney";
@@ -49,14 +49,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           body: JSON.stringify({ email: donorEmail || `donation+${reference}@economicjusticeforum.org`, amount: String(amountKes * 100), currency: "KES", reference, callback_url: callbackUrl, metadata: { donor_name: anonymous ? "Anonymous" : donorName, donation_reference: reference, provider: "paystack" } }),
         });
         if (!result.status || !result.data?.authorization_url || !result.data.reference) throw new Error(result.message ?? "Paystack could not start checkout");
-        await recordProviderHealth("paystack", "healthy");
+        try { await recordProviderHealth("paystack", "healthy"); } catch (healthError) { console.warn("[donations/initiate] Could not record Paystack health", healthError); }
         await updateDonation(`reference=eq.${encodeURIComponent(reference)}`, { paystack_reference: result.data.reference, authorization_url: result.data.authorization_url });
         return res.status(200).json({ ok: true, provider, reference: result.data.reference, authorizationUrl: result.data.authorization_url });
       } catch (error) {
-        await recordProviderHealth("paystack", "down", error instanceof Error ? error.message : "Paystack initialization failed");
+        try { await recordProviderHealth("paystack", "down", error instanceof Error ? error.message : "Paystack initialization failed"); } catch (healthError) { console.warn("[donations/initiate] Could not record Paystack outage", healthError); }
         if (!routing.autoFailover || !canCourtney) throw error;
         provider = "courtney";
-        await updateDonation(`reference=eq.${encodeURIComponent(reference)}`, { provider: "courtney", payment_method: "mpesa", provider_message: "Paystack unavailable; automatic fallback used" });
+        try { await updateDonation(`reference=eq.${encodeURIComponent(reference)}`, { provider: "courtney", payment_method: "mpesa", provider_message: "Paystack unavailable; automatic fallback used" }); }
+        catch (handoffError) { console.warn("[donations/initiate] Could not record fallback handoff; continuing with Courtney", handoffError); }
       }
     }
 

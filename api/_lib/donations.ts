@@ -7,6 +7,10 @@ const supabaseUrl = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL ??
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 const courtneyBaseUrl = (process.env.COURTNEY_BASE_URL ?? "https://courtneytech.xyz/api").replace(/\/$/, "");
 
+export function courtneyConfigured() {
+  return Boolean(process.env.COURTNEY_API_KEY && process.env.COURTNEY_API_SECRET && process.env.COURTNEY_ACCOUNT_ID);
+}
+
 export function assertPaymentConfiguration() {
   const missing: string[] = [];
   if (!process.env.COURTNEY_API_KEY) missing.push("COURTNEY_API_KEY");
