@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/context/AuthContext";
+import ImpactRecap2026 from "@/components/ImpactRecap2026";
 
 import img2 from "@assets/youth_ev_1775860211030.jpeg";
 import img5 from "@assets/eme_1775860211046.jpeg";
@@ -762,6 +763,7 @@ export default function Home() {
   return (
     <>
       <HeroSection />
+      <ImpactRecap2026 />
       <PromiseSection />
       <EJFIdeaSection />
       <VisionMissionSection />
