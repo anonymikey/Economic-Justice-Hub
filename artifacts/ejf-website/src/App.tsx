@@ -11,6 +11,7 @@ import LatestUpdatePopup from "@/components/LatestUpdatePopup";
 import ScrollToTop from "@/components/ScrollToTop";
 import CookieBanner from "@/components/CookieBanner";
 import WelcomeAnimation from "@/components/WelcomeAnimation";
+import SeasonalCelebrationPopup from "@/components/SeasonalCelebrationPopup";
 import MaintenancePage from "@/components/MaintenancePage";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import CookiePolicy from "@/pages/CookiePolicy";
@@ -140,6 +141,7 @@ function AppShell() {
   return (
     <>
       <WelcomeAnimation />
+      <SeasonalCelebrationPopup />
       <ScrollToTop />
       {!isSupabaseConfigured && (
         <div style={{ background: "#fef3c7", borderBottom: "1px solid #f59e0b", padding: "10px 20px", textAlign: "center", fontSize: 13, color: "#92400e" }}>
