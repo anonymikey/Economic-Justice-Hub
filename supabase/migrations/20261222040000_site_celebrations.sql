@@ -14,6 +14,7 @@ create table if not exists public.site_celebrations (
   sound_enabled boolean not null default false,
   motion_enabled boolean not null default true,
   countdown_enabled boolean not null default false,
+  auto_dismiss_seconds integer not null default 30,
   theme jsonb not null default '{}'::jsonb,
   priority integer not null default 100,
   is_system_preset boolean not null default false,
@@ -21,12 +22,14 @@ create table if not exists public.site_celebrations (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint site_celebrations_dates_check check (end_at > start_at),
+  constraint site_celebrations_auto_dismiss_check check (auto_dismiss_seconds between 0 and 900),
   constraint site_celebrations_style_check check (display_style in ('popup', 'banner', 'cards', 'fullscreen')),
   constraint site_celebrations_event_check check (event_type in ('christmas', 'boxing-day', 'new-year', 'mshujaa', 'public-holiday', 'national-event', 'custom'))
 );
 
 create index if not exists site_celebrations_active_idx on public.site_celebrations (enabled, start_at, end_at, priority);
 alter table public.site_celebrations enable row level security;
+alter table public.site_celebrations add column if not exists auto_dismiss_seconds integer not null default 30;
 
 insert into public.site_celebrations (name, event_type, display_style, title, message, badge, start_at, end_at, enabled, sound_enabled, motion_enabled, countdown_enabled, theme, priority, is_system_preset)
 values

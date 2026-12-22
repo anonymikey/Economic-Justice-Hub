@@ -6,7 +6,7 @@ type VercelRequest = { method?: string; headers?: Record<string, string | string
 type VercelResponse = { status: (code: number) => VercelResponse; json: (body: unknown) => void };
 type JsonRecord = Record<string, unknown>;
 
-const fields = ["name", "event_type", "display_style", "title", "message", "badge", "cta_label", "cta_url", "start_at", "end_at", "enabled", "sound_enabled", "motion_enabled", "countdown_enabled", "theme", "priority", "is_system_preset"];
+const fields = ["name", "event_type", "display_style", "title", "message", "badge", "cta_label", "cta_url", "start_at", "end_at", "enabled", "sound_enabled", "motion_enabled", "countdown_enabled", "auto_dismiss_seconds", "theme", "priority", "is_system_preset"];
 function clean(body: JsonRecord) {
   return Object.fromEntries(fields.filter((field) => Object.prototype.hasOwnProperty.call(body, field)).map((field) => [field, body[field]]));
 }
@@ -20,6 +20,7 @@ function validate(body: JsonRecord) {
   if (body.end_at !== undefined && !Number.isFinite(Date.parse(String(body.end_at)))) return "End time must be a valid ISO date";
   if (body.start_at !== undefined && body.end_at !== undefined && Date.parse(String(body.end_at)) <= Date.parse(String(body.start_at))) return "End time must be after start time";
   if (body.cta_url !== undefined && body.cta_url !== "" && !(/^(https?:\/\/|\/)/i.test(String(body.cta_url)))) return "CTA URL must be an https URL or an internal path";
+  if (body.auto_dismiss_seconds !== undefined && (!Number.isInteger(body.auto_dismiss_seconds) || Number(body.auto_dismiss_seconds) < 0 || Number(body.auto_dismiss_seconds) > 900)) return "Display duration must be between 0 and 900 seconds";
   if (body.theme !== undefined && (typeof body.theme !== "object" || body.theme === null)) return "Theme must be an object";
   return "";
 }

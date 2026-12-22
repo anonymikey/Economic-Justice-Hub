@@ -4,7 +4,7 @@ import { CalendarHeart, Gift, PartyPopper, Sparkles, Volume2, VolumeX, X } from 
 
 type SeasonalPhase = "christmas" | "boxing-day" | "new-year" | "welcome-2027";
 type Countdown = { days: number; hours: number; minutes: number; seconds: number };
-type ManagedCelebration = { id: string; name: string; event_type: string; display_style: string; title: string; message: string; badge: string; cta_label: string; cta_url: string; start_at: string; end_at: string; sound_enabled: boolean; motion_enabled: boolean; countdown_enabled: boolean; theme?: { accent?: string; background?: string } };
+type ManagedCelebration = { id: string; name: string; event_type: string; display_style: string; title: string; message: string; badge: string; cta_label: string; cta_url: string; start_at: string; end_at: string; sound_enabled: boolean; motion_enabled: boolean; countdown_enabled: boolean; auto_dismiss_seconds?: number; theme?: { accent?: string; background?: string } };
 
 const STORAGE_PREFIX = "ejf-seasonal-popup";
 const SOUND_KEY = "ejf-seasonal-sound-enabled";
@@ -92,6 +92,7 @@ export default function SeasonalCelebrationPopup() {
   const celebrationKey = managedCelebration?.id ?? phase;
   const countdown = useMemo(() => getCountdown(now, managedCelebration?.end_at), [now, managedCelebration?.end_at]);
   const isCountdown = managedCelebration?.countdown_enabled ?? phase === "new-year";
+  const displayDurationMs = managedCelebration ? Math.max(0, managedCelebration.auto_dismiss_seconds ?? 30) * 1000 : (isCountdown ? 45_000 : 30_000);
 
   useEffect(() => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -135,12 +136,13 @@ export default function SeasonalCelebrationPopup() {
 
   useEffect(() => {
     if (!open) return undefined;
+    if (displayDurationMs === 0) return undefined;
     const timer = window.setTimeout(() => {
       markSeen(celebrationKey);
       setOpen(false);
-    }, isCountdown ? 20_000 : 14_000);
+    }, displayDurationMs);
     return () => window.clearTimeout(timer);
-  }, [open, celebrationKey, isCountdown]);
+  }, [open, celebrationKey, displayDurationMs]);
 
   const close = () => { markSeen(celebrationKey); setOpen(false); };
   const isChristmas = managedCelebration ? managedCelebration.event_type === "christmas" : phase === "christmas";
