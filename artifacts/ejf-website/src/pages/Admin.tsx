@@ -5,6 +5,7 @@ import { adminQueries, DBEvent, DBProgram, DBPublication, DBContact, DBDonation,
 import { uploadPublicationAsset } from "@/lib/storage";
 import PaymentProviders from "@/pages/PaymentProviders";
 import MaintenanceSettings from "@/pages/MaintenanceSettings";
+import Celebrations from "@/pages/Celebrations";
 import PaymentUpdateBadge from "@/components/PaymentUpdateBadge";
 import "./admin.css";
 
@@ -1298,7 +1299,7 @@ function EmailTemplatesTab() {
 /* ═══════════════════════════════════════════
    MAIN ADMIN PAGE
 ══════════════════════════════════════════ */
-type Tab = "events" | "programs" | "publications" | "contacts" | "donations" | "payment-providers" | "maintenance" | "newsletter" | "users" | "admin-access" | "email-templates";
+type Tab = "events" | "programs" | "publications" | "contacts" | "donations" | "payment-providers" | "maintenance" | "celebrations" | "newsletter" | "users" | "admin-access" | "email-templates";
 
 const TABS: { key: Tab; label: string; emoji: string }[] = [
   { key: "events", label: "Events", emoji: "📅" },
@@ -1308,6 +1309,7 @@ const TABS: { key: Tab; label: string; emoji: string }[] = [
   { key: "donations", label: "Donations", emoji: "💰" },
   { key: "payment-providers", label: "Payment Providers", emoji: "💳" },
   { key: "maintenance", label: "Maintenance Mode", emoji: "🛠️" },
+  { key: "celebrations", label: "Celebrations", emoji: "✨" },
   { key: "newsletter", label: "Newsletter", emoji: "📧" },
   { key: "users", label: "Users", emoji: "👥" },
   { key: "email-templates", label: "Email Templates", emoji: "💌" },
@@ -1456,6 +1458,7 @@ export default function Admin() {
             {tab === "donations" && <DonationsTab />}
             {tab === "payment-providers" && <PaymentProviders />}
             {tab === "maintenance" && <MaintenanceSettings />}
+            {tab === "celebrations" && <Celebrations />}
             {tab === "newsletter" && <NewsletterTab />}
             {tab === "users" && <UsersTab />}
             {tab === "email-templates" && <EmailTemplatesTab />}
